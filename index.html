@@ -1,0 +1,411 @@
+<!doctype html>
+<html class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tap It Right 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Lexend Deca', sans-serif; box-sizing: border-box; }
+    
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+    @keyframes popIn { 0%{transform:scale(0.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    @keyframes sparkle { 0%{opacity:0;transform:scale(0.5)} 50%{opacity:1} 100%{opacity:0;transform:scale(1.2)} }
+    @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-60px)} }
+    @keyframes glow-pulse { 0%,100%{box-shadow:0 0 15px rgba(147,51,234,0.5), inset 0 1px 2px rgba(255,255,255,0.3)} 50%{box-shadow:0 0 30px rgba(147,51,234,0.8), inset 0 1px 2px rgba(255,255,255,0.3)} }
+    @keyframes button-press { 0%{transform:translateY(-4px);box-shadow:0 8px 20px rgba(0,0,0,0.2), inset 0 -2px 4px rgba(0,0,0,0.1)} 100%{transform:translateY(0);box-shadow:0 2px 6px rgba(0,0,0,0.1), inset 0 -1px 2px rgba(0,0,0,0.05)} }
+    @keyframes bounce-in { 0%{transform:scale(0.8)} 100%{transform:scale(1)} }
+    @keyframes float-up-float { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-80px) scale(0.5)} }
+    
+    .shake { animation: shake 0.4s ease; }
+    .pop-in { animation: popIn 0.3s ease; }
+    .float { animation: float 2s ease-in-out infinite; }
+    .sparkle { animation: sparkle 0.6s ease-out; }
+    .float-up { animation: float-up-float 1.2s ease-out forwards; }
+    .glow-pulse { animation: glow-pulse 2s ease-in-out infinite; }
+    .btn-press { animation: button-press 0.2s ease-out; }
+    .bounce-in { animation: bounce-in 0.3s ease-out; }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+    }
+    
+    .glass-button {
+      background: linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.12));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2), 
+                  inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                  inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    .glass-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+      transition: left 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .glass-button:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25), 
+                  inset 0 2px 4px rgba(255, 255, 255, 0.4),
+                  inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .glass-button:hover::before { left: 100%; }
+    
+    .glass-button:active {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 
+                  inset 0 3px 6px rgba(255, 255, 255, 0.25),
+                  inset 0 -3px 6px rgba(0, 0, 0, 0.15);
+    }
+    
+    .icon-stage {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto flex flex-col items-center justify-center p-4" style="background: linear-gradient(135deg, #87ceeb 0%, #98fb98 50%, #87ceeb 100%); position: relative;">
+   <!-- Floating background shapes (depth) -->
+   <div style="position: fixed; top: -50px; left: -50px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(255,255,255,0.1), transparent); border-radius: 50%; filter: blur(40px); pointer-events: none;"></div>
+   <div style="position: fixed; bottom: -100px; right: -100px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,255,255,0.08), transparent); border-radius: 50%; filter: blur(60px); pointer-events: none;"></div><!-- Start Screen -->
+   <div id="start-screen" class="flex flex-col items-center gap-8 text-center max-w-2xl z-10">
+    <div class="text-9xl float bounce-in">
+     🌟
+    </div>
+    <h1 id="title-text" class="text-6xl font-bold text-white drop-shadow-2xl">Tap It Right!</h1>
+    <p class="text-2xl text-white drop-shadow-lg max-w-xl">Master 100 CVC words with 3D buttons, glowing effects, and epic speed challenges!</p>
+    <div class="glass-card rounded-3xl p-8 max-w-md">
+     <p class="text-white text-lg mb-4">🎯 Match pictures to words</p>
+     <p class="text-white text-lg mb-4">⏱️ Beat the clock as levels speed up</p>
+     <p class="text-white text-lg">👑 Climb the Rank Hall!</p>
+    </div><button onclick="startGame()" class="glass-button text-white text-2xl font-bold px-16 py-6 rounded-3xl transition-all transform hover:scale-105 hover:shadow-2xl"> 🚀 Start Adventure </button>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="hidden flex flex-col items-center w-full max-w-3xl h-full gap-4 z-10">
+    <!-- HUD Bar (Glassmorphism) -->
+    <div class="glass-card rounded-3xl w-full flex justify-between items-center px-6 py-4 shadow-xl">
+     <div id="lives" class="flex gap-1 text-4xl"></div>
+     <div class="flex items-center gap-3 bg-gradient-to-r from-yellow-300 to-yellow-400 px-6 py-3 rounded-full shadow-lg">
+      <span class="text-2xl">⭐</span> <span id="score" class="text-3xl font-bold text-yellow-700">0</span>
+     </div>
+     <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-3 rounded-full font-bold text-xl shadow-lg">
+      Level <span id="level">1</span>
+     </div>
+    </div><!-- Timer Bar (Liquid style) -->
+    <div class="w-full h-6 glass-card rounded-full overflow-hidden shadow-lg" style="background: rgba(255,255,255,0.2);">
+     <div id="timer-bar" class="h-full bg-gradient-to-r from-green-400 to-emerald-300 rounded-full transition-all shadow-inner" style="width:100%; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1), 0 0 10px rgba(74,222,128,0.6);"></div>
+    </div><!-- Icon Display (Glassmorphism Stage) -->
+    <div class="flex-1 flex items-center justify-center w-full">
+     <div class="icon-stage rounded-3xl w-64 h-64 flex items-center justify-center pop-in glow-pulse shadow-2xl">
+      <div id="icon-display" class="text-9xl select-none">
+       🍎
+      </div>
+     </div>
+    </div><!-- Word Buttons (3D Dimensional) -->
+    <div id="buttons-area" class="w-full grid grid-cols-1 gap-5 pb-6 max-w-2xl"></div>
+   </div><!-- Game Over: The Rank Hall -->
+   <div id="gameover-screen" class="hidden flex flex-col items-center gap-6 text-center max-w-2xl z-10">
+    <div class="text-9xl animate-bounce" id="rank-badge">
+     👑
+    </div>
+    <h2 class="text-5xl font-bold text-white drop-shadow-2xl">The Rank Hall</h2>
+    <h3 id="rank-title" class="text-4xl font-bold text-white drop-shadow-lg">Word Master</h3>
+    <p id="rank-message" class="text-2xl text-white drop-shadow-lg">Perfect Score! You are a Legend!</p><!-- Score Card -->
+    <div class="glass-card rounded-3xl p-8 w-full max-w-md shadow-2xl">
+     <div class="mb-6">
+      <p class="text-white text-lg opacity-80 mb-2">Final Score</p>
+      <p class="text-6xl font-bold text-yellow-300"><span id="final-score">0</span></p>
+     </div>
+     <div class="mb-6">
+      <p class="text-white text-lg opacity-80 mb-2">Words Mastered</p>
+      <p class="text-4xl font-bold text-purple-300"><span id="final-level">0</span>/100</p>
+     </div>
+     <div>
+      <p class="text-white text-lg opacity-80 mb-2">Rank Tier</p>
+      <p id="rank-tier" class="text-2xl font-bold text-emerald-300">CVC Scout</p>
+     </div>
+    </div><!-- Rank Hall Legend -->
+    <div class="glass-card rounded-3xl p-6 w-full max-w-md shadow-2xl text-left">
+     <p class="text-white font-bold mb-4 text-center">📜 The Rank Hall</p>
+     <div class="space-y-3 text-sm text-white">
+      <p>🥉 Try Again: 0–30 points</p>
+      <p>🥈 Smart!: 31–70 points</p>
+      <p>🥇 Awesome!: 71–120 points</p>
+      <p>👑 CVC King/Queen: 121+ points</p>
+     </div>
+    </div><button onclick="startGame()" class="glass-button text-white text-2xl font-bold px-16 py-6 rounded-3xl transition-all transform hover:scale-105 hover:shadow-2xl"> 🔄 Play Again </button>
+   </div>
+  </div>
+  <script>
+// Malaysian ESL-Optimized CVC Words (High-Frequency, Curriculum-Aligned)
+const cvcDatabase = {
+  shortA: ['Cat', 'Mat', 'Hat', 'Bat', 'Fan', 'Pan', 'Van', 'Man', 'Bag', 'Tag', 'Jam', 'Can', 'Ran', 'Tan', 'Sat', 'Fat', 'Rat', 'Pad', 'Dad', 'Sad'],
+  shortE: ['Bed', 'Red', 'Hen', 'Pen', 'Ten', 'Net', 'Jet', 'Leg', 'Pet', 'Set', 'Wet', 'Get', 'Let', 'Met', 'Beg', 'Peg', 'Vet', 'Yes', 'Web', 'Egg'],
+  shortI: ['Bin', 'Pin', 'Tin', 'Win', 'Pig', 'Wig', 'Big', 'Dig', 'Lip', 'Zip', 'Sit', 'Fit', 'Hit', 'Kit', 'Bit', 'Wit', 'Hid', 'Did', 'Lid', 'Kid'],
+  shortO: ['Dog', 'Log', 'Hot', 'Pot', 'Cot', 'Box', 'Fox', 'Boy', 'Toy', 'Top', 'Hop', 'Mop', 'Pop', 'Cop', 'Got', 'Not', 'Dot', 'Lot', 'Job', 'Mob'],
+  shortU: ['Sun', 'Bun', 'Run', 'Bug', 'Jug', 'Mug', 'Cup', 'Pup', 'Tub', 'Nut', 'Hut', 'Cut', 'But', 'Gum', 'Hum', 'Gun', 'Fun', 'Rug', 'Dug', 'Tug']
+};
+
+const emojiMap = {
+  'Cat': '🐱', 'Mat': '🧶', 'Hat': '🎩', 'Bat': '🦇', 'Fan': '🌀', 'Pan': '🍳', 'Van': '🚐', 'Man': '👨', 'Bag': '👜', 'Tag': '🏷️', 'Jam': '🍓', 'Can': '🥫', 'Ran': '🏃', 'Tan': '☀️', 'Sat': '🪑', 'Fat': '🥓', 'Rat': '🐭', 'Pad': '📝', 'Dad': '👨‍👦', 'Sad': '😢',
+  'Bed': '🛏️', 'Red': '🔴', 'Hen': '🐔', 'Pen': '✏️', 'Ten': '🔟', 'Net': '🕸️', 'Jet': '✈️', 'Leg': '🦵', 'Pet': '🐕', 'Set': '🎬', 'Wet': '💧', 'Get': '🤲', 'Let': '🤷', 'Met': '👥', 'Beg': '🙏', 'Peg': '📍', 'Vet': '🏥', 'Yes': '✅', 'Web': '🕸️', 'Egg': '🥚',
+  'Bin': '🗑️', 'Pin': '📌', 'Tin': '🥫', 'Win': '🏆', 'Pig': '🐷', 'Wig': '💇', 'Big': '📏', 'Dig': '⛏️', 'Lip': '👄', 'Zip': '🤐', 'Sit': '🪑', 'Fit': '💪', 'Hit': '👊', 'Kit': '🧰', 'Bit': '🦷', 'Wit': '🧠', 'Hid': '🙈', 'Did': '✅', 'Lid': '🔓', 'Kid': '👧',
+  'Dog': '🐶', 'Log': '🪵', 'Hot': '🔥', 'Pot': '🍲', 'Cot': '🛏️', 'Box': '📦', 'Fox': '🦊', 'Boy': '👦', 'Toy': '🧸', 'Top': '⏱️', 'Hop': '🐰', 'Mop': '🧹', 'Pop': '💥', 'Cop': '👮', 'Got': '📦', 'Not': '❌', 'Dot': '⚫', 'Lot': '🏡', 'Job': '💼', 'Mob': '👥',
+  'Sun': '☀️', 'Bun': '🍞', 'Run': '🏃', 'Bug': '🐛', 'Jug': '🥛', 'Mug': '☕', 'Cup': '🥤', 'Pup': '🐕', 'Tub': '🛁', 'Nut': '🥜', 'Hut': '🏠', 'Cut': '✂️', 'But': '🤷', 'Gum': '🍬', 'Hum': '🎵', 'Gun': '🔫', 'Fun': '🎉', 'Rug': '🧵', 'Dug': '⛏️', 'Tug': '🪝'
+};
+
+const btnColors = [
+  { bg: 'from-pink-500 to-rose-500', shadow: 'shadow-pink-400' },
+  { bg: 'from-blue-500 to-cyan-500', shadow: 'shadow-blue-400' },
+  { bg: 'from-amber-500 to-orange-500', shadow: 'shadow-amber-400' }
+];
+
+let score = 0, lives = 3, level = 1, itemCount = 0, timerInterval, currentItem, answered;
+const allWords = Object.values(cvcDatabase).flat();
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  if (type === 'correct') {
+    osc.frequency.value = 880; osc.type = 'sine'; gain.gain.value = 0.3;
+    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+  } else {
+    osc.frequency.value = 200; osc.type = 'square'; gain.gain.value = 0.2;
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+  }
+}
+
+function show(id) {
+  document.querySelectorAll('#start-screen,#game-screen,#gameover-screen').forEach(e => e.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function getTimeLimitByLevel(lvl) {
+  if (lvl === 1) return 15000;
+  if (lvl === 2) return 10000;
+  if (lvl === 3) return 7000;
+  return 5000;
+}
+
+function getTimerBarColor(pct) {
+  if (pct > 60) return 'from-green-400 to-emerald-300';
+  if (pct > 30) return 'from-yellow-400 to-yellow-300';
+  if (pct > 0) return 'from-orange-400 to-orange-300';
+  return 'from-red-500 to-red-400';
+}
+
+function startGame() {
+  score = 0; lives = 3; level = 1; itemCount = 0;
+  updateHUD();
+  show('game-screen');
+  nextRound();
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lives').innerHTML = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+}
+
+function nextRound() {
+  answered = false;
+  itemCount++;
+  const timeLimit = getTimeLimitByLevel(level);
+  currentItem = { word: allWords[Math.floor(Math.random() * allWords.length)] };
+  currentItem.emoji = emojiMap[currentItem.word] || '🎯';
+  
+  const iconEl = document.getElementById('icon-display');
+  iconEl.textContent = currentItem.emoji;
+  iconEl.className = 'text-9xl select-none pop-in';
+
+  // Generate 3 options
+  let options = [currentItem];
+  let pool = allWords.filter(w => w !== currentItem.word);
+  while (options.length < 3) {
+    const word = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    options.push({ word, emoji: emojiMap[word] });
+  }
+  options.sort(() => Math.random() - 0.5);
+
+  const area = document.getElementById('buttons-area');
+  area.innerHTML = '';
+  options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = `glass-button bg-gradient-to-r ${btnColors[i].bg} text-white text-3xl font-bold py-6 rounded-2xl transition-all transform hover:scale-105 ${btnColors[i].shadow} w-full`;
+    btn.textContent = opt.word;
+    btn.dataset.word = opt.word;
+    btn.onclick = () => handleAnswer(opt, btn);
+    area.appendChild(btn);
+  });
+
+  startTimer(timeLimit);
+}
+
+function startTimer(timeLimit) {
+  clearInterval(timerInterval);
+  const bar = document.getElementById('timer-bar');
+  const start = Date.now();
+  
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - start;
+    const pct = Math.max(0, 1 - elapsed / timeLimit) * 100;
+    bar.style.width = pct + '%';
+    bar.className = `h-full bg-gradient-to-r ${getTimerBarColor(pct)} rounded-full transition-all shadow-inner`;
+    
+    if (pct <= 0) {
+      clearInterval(timerInterval);
+      if (!answered) wrongAnswer();
+    }
+  }, 50);
+}
+
+function floatScore(text, isCorrect) {
+  const iconEl = document.getElementById('icon-display');
+  const rect = iconEl.getBoundingClientRect();
+  const floatEl = document.createElement('div');
+  floatEl.textContent = text;
+  floatEl.className = `float-up fixed text-3xl font-bold ${isCorrect ? 'text-green-400' : 'text-red-400'} pointer-events-none`;
+  floatEl.style.left = rect.left + rect.width / 2 + 'px';
+  floatEl.style.top = rect.top + rect.height / 2 + 'px';
+  floatEl.style.transform = 'translate(-50%, -50%)';
+  document.body.appendChild(floatEl);
+  setTimeout(() => floatEl.remove(), 1200);
+}
+
+function handleAnswer(opt, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  if (opt.word === currentItem.word) correctAnswer(btn);
+  else wrongAnswer(btn);
+}
+
+function correctAnswer(btn) {
+  score += 2;
+  playSound('correct');
+  floatScore('+2', true);
+  
+  btn.classList.add('scale-110');
+  btn.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+  
+  const iconEl = document.getElementById('icon-display').parentElement;
+  iconEl.classList.add('sparkle');
+  
+  updateHUD();
+  
+  if (itemCount === 10 && level === 1) level = 2;
+  else if (itemCount === 30 && level === 2) level = 3;
+  else if (itemCount === 60 && level === 3) level = 4;
+  
+  setTimeout(nextRound, 900);
+}
+
+function wrongAnswer(btn) {
+  lives--;
+  score = Math.max(0, score - 1);
+  playSound('wrong');
+  floatScore('-1', false);
+  
+  if (btn) {
+    btn.classList.add('shake');
+    btn.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+  } else {
+    const btns = document.querySelectorAll('#buttons-area button');
+    btns.forEach(b => {
+      if (b.dataset.word === currentItem.word) {
+        b.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+      }
+    });
+  }
+  
+  updateHUD();
+  
+  if (lives <= 0) {
+    setTimeout(gameOver, 1000);
+  } else {
+    setTimeout(nextRound, 1200);
+  }
+}
+
+function getRank(pts) {
+  if (pts >= 121) return { badge: '👑', tier: 'CVC King/Queen', msg: 'Amazing! You are a CVC Master!' };
+  if (pts >= 71) return { badge: '🥇', tier: 'Awesome!', msg: 'Great job! You are Awesome!' };
+  if (pts >= 31) return { badge: '🥈', tier: 'Smart!', msg: 'Good! You are Smart!' };
+  return { badge: '🥉', tier: 'Try Again', msg: 'Good try! Practice more!' };
+}
+
+function gameOver() {
+  clearInterval(timerInterval);
+  const rank = getRank(score);
+  
+  document.getElementById('rank-badge').textContent = rank.badge;
+  document.getElementById('rank-title').textContent = rank.tier;
+  document.getElementById('rank-message').textContent = rank.msg;
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-level').textContent = itemCount;
+  document.getElementById('rank-tier').textContent = rank.tier;
+  
+  show('gameover-screen');
+}
+
+const defaultConfig = { 
+  game_title: 'Tap It Right!',
+  font_family: 'Lexend Deca',
+  font_size: 16
+};
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const t = document.getElementById('title-text');
+    if (t) t.textContent = config.game_title || defaultConfig.game_title;
+    document.body.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+  },
+  mapToCapabilities: (config) => ({
+    recolorables: [],
+    borderables: [],
+    fontEditable: {
+      get: () => config.font_family || defaultConfig.font_family,
+      set: (v) => {
+        config.font_family = v;
+        window.elementSdk.setConfig({ font_family: v });
+      }
+    },
+    fontSizeable: {
+      get: () => config.font_size || defaultConfig.font_size,
+      set: (v) => {
+        config.font_size = v;
+        window.elementSdk.setConfig({ font_size: v });
+      }
+    }
+  }),
+  mapToEditPanelValues: (config) => new Map([['game_title', config.game_title || defaultConfig.game_title]])
+});
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f6c2237422bd04c',t:'MTc3Nzk0NjIzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
